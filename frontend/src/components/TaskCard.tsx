@@ -35,10 +35,12 @@ export default function TaskCard({ task }: { task: Task }) {
               <Tag size={12} />
               {task.category.name}
             </span>
-            <span className="flex items-center gap-1">
-              <User size={12} />
-              {task.customer.lastName} {task.customer.firstName}
-            </span>
+            {task.customer && (
+              <span className="flex items-center gap-1">
+                <User size={12} />
+                {task.customer.lastName} {task.customer.firstName}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-3">
             {task._count && (

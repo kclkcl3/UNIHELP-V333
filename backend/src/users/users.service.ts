@@ -48,15 +48,15 @@ export class UsersService {
         taskStatus: true,
         category: true,
         skills: { include: { skill: true } },
+        customer: { select: { id: true, firstName: true, lastName: true } },
         executor: { select: { id: true, firstName: true, lastName: true } },
-        _count: { select: { responses: true } },
+        _count: { select: { responses: true, comments: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
   }
 
   async getMyWorkerTasks(studentId: number, statuses?: string[]) {
-    // Tasks where student responded or is executor
     const whereStatus = statuses?.length ? { taskStatus: { name: { in: statuses } } } : {};
 
     const asExecutor = await this.prisma.task.findMany({
@@ -70,6 +70,7 @@ export class UsersService {
         category: true,
         skills: { include: { skill: true } },
         customer: { select: { id: true, firstName: true, lastName: true } },
+        _count: { select: { responses: true, comments: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -87,6 +88,7 @@ export class UsersService {
             category: true,
             skills: { include: { skill: true } },
             customer: { select: { id: true, firstName: true, lastName: true } },
+            _count: { select: { responses: true, comments: true } },
           },
         },
       },
