@@ -5,13 +5,27 @@ import { PrismaService } from '../prisma/prisma.service';
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
+  private taskIncludes() {
+    return {
+      taskStatus: true,
+      category: true,
+      skills: { include: { skill: true } },
+      customer: { select: { id: true, firstName: true, lastName: true } },
+      executor: { select: { id: true, firstName: true, lastName: true } },
+      _count: { select: { responses: true, comments: true } },
+    };
+  }
+
   async getProfile(id: number) {
     const student = await this.prisma.student.findUnique({
       where: { id },
       include: {
         skills: { include: { skill: true } },
         reviewsReceived: {
-          include: { reviewer: { select: { id: true, firstName: true, lastName: true } }, task: { select: { id: true, title: true } } },
+          include: {
+            reviewer: { select: { id: true, firstName: true, lastName: true } },
+            task: { select: { id: true, title: true } },
+          },
           orderBy: { createdAt: 'desc' },
         },
       },
@@ -22,7 +36,9 @@ export class UsersService {
     const completedAsExecutor = await this.prisma.task.count({
       where: { executorStudentId: id, taskStatus: { name: 'completed' } },
     });
-    const createdTasks = await this.prisma.task.count({ where: { customerStudentId: id, deleted: false } });
+    const createdTasks = await this.prisma.task.count({
+      where: { customerStudentId: id, deleted: false },
+    });
 
     const { passwordHash, ...safe } = student as any;
     return { ...safe, rating, completedAsExecutor, createdTasks };
@@ -44,20 +60,15 @@ export class UsersService {
 
     return this.prisma.task.findMany({
       where: { customerStudentId: studentId, deleted: false, ...statusFilter },
-      include: {
-        taskStatus: true,
-        category: true,
-        skills: { include: { skill: true } },
-        customer: { select: { id: true, firstName: true, lastName: true } },
-        executor: { select: { id: true, firstName: true, lastName: true } },
-        _count: { select: { responses: true, comments: true } },
-      },
+      include: this.taskIncludes(),
       orderBy: { createdAt: 'desc' },
     });
   }
 
   async getMyWorkerTasks(studentId: number, statuses?: string[]) {
-    const whereStatus = statuses?.length ? { taskStatus: { name: { in: statuses } } } : {};
+    const whereStatus = statuses?.length
+      ? { taskStatus: { name: { in: statuses } } }
+      : {};
 
     const asExecutor = await this.prisma.task.findMany({
       where: {
@@ -65,17 +76,10 @@ export class UsersService {
         deleted: false,
         ...whereStatus,
       },
-      include: {
-        taskStatus: true,
-        category: true,
-        skills: { include: { skill: true } },
-        customer: { select: { id: true, firstName: true, lastName: true } },
-        _count: { select: { responses: true, comments: true } },
-      },
+      include: this.taskIncludes(),
       orderBy: { createdAt: 'desc' },
     });
 
-    // Pending responses
     const pendingResponses = await this.prisma.response.findMany({
       where: {
         responderStudentId: studentId,
@@ -83,13 +87,7 @@ export class UsersService {
       },
       include: {
         task: {
-          include: {
-            taskStatus: true,
-            category: true,
-            skills: { include: { skill: true } },
-            customer: { select: { id: true, firstName: true, lastName: true } },
-            _count: { select: { responses: true, comments: true } },
-          },
+          include: this.taskIncludes(),
         },
       },
     });
@@ -99,7 +97,6 @@ export class UsersService {
       myResponseStatus: 'pending',
     }));
 
-    // Merge, deduplicate
     const ids = new Set(asExecutor.map(t => t.id));
     const all = [...asExecutor, ...pendingTasks.filter(t => !ids.has(t.id))];
     return all;
@@ -117,7 +114,10 @@ export class UsersService {
     return this.prisma.studentSkill.deleteMany({ where: { studentId, skillId } });
   }
 
-  async updateProfile(studentId: number, data: { firstName?: string; lastName?: string; middleName?: string }) {
+  async updateProfile(
+    studentId: number,
+    data: { firstName?: string; lastName?: string; middleName?: string },
+  ) {
     return this.prisma.student.update({ where: { id: studentId }, data });
   }
 }

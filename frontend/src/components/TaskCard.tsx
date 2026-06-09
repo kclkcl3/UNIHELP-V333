@@ -21,10 +21,10 @@ export default function TaskCard({ task }: { task: Task }) {
         <p className="text-sm text-slate-500 line-clamp-2">{task.description}</p>
 
         <div className="flex flex-wrap gap-1">
-          {task.skills.slice(0, 4).map(s => (
-            <span key={s.id} className="badge bg-indigo-50 text-indigo-700">{s.skill.name}</span>
+          {task.skills?.slice(0, 4).map(s => (
+            <span key={s.id} className="badge bg-indigo-50 text-indigo-700">{s.skill?.name}</span>
           ))}
-          {task.skills.length > 4 && (
+          {(task.skills?.length ?? 0) > 4 && (
             <span className="badge bg-slate-100 text-slate-500">+{task.skills.length - 4}</span>
           )}
         </div>
@@ -33,7 +33,7 @@ export default function TaskCard({ task }: { task: Task }) {
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
               <Tag size={12} />
-              {task.category.name}
+              {task.category?.name}
             </span>
             {task.customer && (
               <span className="flex items-center gap-1">
